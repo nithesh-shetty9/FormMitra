@@ -1,0 +1,29 @@
+{
+  "_note": "Regional sentences and English renderings were written by hand, not produced by the models. Have a native speaker check them. 'expected' lists only fields that should be filled.",
+  "examples": [
+    {
+      "language": "kn",
+      "speech": "ನನ್ನ ಹೆಸರು ರವಿ ಕುಮಾರ್. ನನಗೆ 24 ವರ್ಷ. ನಾನು ಕರ್ನಾಟಕದ ಮಂಗಳೂರಿನಲ್ಲಿ ವಾಸಿಸುತ್ತಿದ್ದೇನೆ. ನನ್ನ ಫೋನ್ ಸಂಖ್ಯೆ 9876543210.",
+      "english": "My name is Ravi Kumar. I am 24 years old. I live in Mangalore, Karnataka. My phone number is 9876543210.",
+      "expected": {"full_name": "Ravi Kumar", "city": "Mangalore", "state": "Karnataka", "phone_number": "9876543210"}
+    },
+    {
+      "language": "te",
+      "speech": "నా పేరు లక్ష్మి రెడ్డి. నా పుట్టిన తేదీ 5 మార్చి 1998. నేను స్త్రీని. నేను ఉపాధ్యాయురాలిగా పని చేస్తున్నాను. నా ఇమెయిల్ lakshmi@example.com.",
+      "english": "My name is Lakshmi Reddy. My date of birth is 5 March 1998. I am a woman. I work as a teacher. My email is lakshmi@example.com.",
+      "expected": {"full_name": "Lakshmi Reddy", "date_of_birth": "1998-03-05", "gender": "Female", "occupation": "Teacher", "email": "lakshmi@example.com"}
+    },
+    {
+      "language": "ta",
+      "speech": "என் பெயர் முருகன். என் முகவரி 12, காந்தி தெரு, அண்ணா நகர், சென்னை. பின் கோடு 600040. நான் ஒரு விவசாயி.",
+      "english": "My name is Murugan. My address is 12, Gandhi Street, Anna Nagar, Chennai. The pin code is 600040. I am a farmer.",
+      "expected": {"full_name": "Murugan", "address": "12, Gandhi Street, Anna Nagar, Chennai", "city": "Chennai", "pin_code": "600040", "occupation": "Farmer"}
+    },
+    {
+      "language": "ml",
+      "speech": "എന്റെ പേര് അനു നായർ. ഞാൻ കേരളത്തിലെ കൊച്ചിയിൽ താമസിക്കുന്നു. ഞാൻ ഒരു നഴ്സാണ്. എന്റെ മൊബൈൽ നമ്പർ 9123456780.",
+      "english": "My name is Anu Nair. I live in Kochi, Kerala. I am a nurse. My mobile number is 9123456780.",
+      "expected": {"full_name": "Anu Nair", "city": "Kochi", "state": "Kerala", "occupation": "Nurse", "phone_number": "9123456780"}
+    }
+  ]
+}

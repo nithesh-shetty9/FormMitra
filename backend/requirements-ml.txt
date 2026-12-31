@@ -1,0 +1,7 @@
+-r requirements.txt
+faster-whisper==1.2.1
+torch>=2.5
+# 4.49.0: newer releases remove generate() from the official IndicTrans2 model code.
+transformers==4.49.0
+IndicTransToolkit==1.1.1
+sentencepiece

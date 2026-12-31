@@ -1,0 +1,11 @@
+fastapi==0.170.8
+uvicorn[standard]==0.58.0
+pydantic[email]==2.14.4
+pydantic-settings==2.16.4
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.11
+alembic==1.20.1
+python-multipart==0.0.37
+av==19.1.0
+numpy>=2.1
+python-dotenv==1.2.5
