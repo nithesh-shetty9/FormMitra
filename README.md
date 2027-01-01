@@ -117,3 +117,11 @@ Without `TEST_DATABASE_URL`, database tests are skipped.
 For Phase 2: offline sync and an outbox can wrap `services/api.js` (add a client-generated ID for safe retries); text-to-speech confirmation can consume the extracted fields; an Android app can use the same REST API.
 
 See [`docs/API.md`](docs/API.md).
+
+## Offline core and evaluation
+```bash
+cd mobile-core && npm ci && npm run typecheck && npm test   # Node 22.13+
+```
+See [offline design](docs/OFFLINE_ARCHITECTURE.md), [evaluation](evaluation/README.md),
+[status by requirement](docs/IMPLEMENTATION_CHECKLIST.md) and [blockers](docs/BLOCKERS.md).
+After pulling, run `alembic upgrade head` to add the farm fields.

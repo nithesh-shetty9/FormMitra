@@ -1,0 +1,18 @@
+{
+  "name": "formmitra-mobile-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --experimental-strip-types --test test/outbox.test.ts",
+    "test:server": "node --experimental-strip-types --test test/server.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
