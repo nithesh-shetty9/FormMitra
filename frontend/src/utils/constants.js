@@ -16,6 +16,9 @@ export const FIELDS = [
   { name: 'state', label: 'State', maxLength: 80 },
   { name: 'pin_code', label: 'PIN code', inputMode: 'numeric' },
   { name: 'occupation', label: 'Occupation', maxLength: 100 },
+  { name: 'land_area_acres', label: 'Land area (acres)', inputMode: 'decimal' },
+  { name: 'crop', label: 'Crop', maxLength: 80 },
+  { name: 'survey_number', label: 'Survey number', maxLength: 40 },
 ]
 
 export const STAGES = [

@@ -36,3 +36,15 @@ OCCUPATIONS = (
     "private employee", "bank employee", "designer", "cook", "chef", "fisherman", "weaver", "retired",
     "self-employed", "self employed", "unemployed",
 )
+
+# Accepted spelling -> name written on the form.
+CROPS = {
+    "paddy": "Paddy", "rice": "Paddy", "ragi": "Ragi", "finger millet": "Ragi", "maize": "Maize",
+    "corn": "Maize", "jowar": "Jowar", "sorghum": "Jowar", "wheat": "Wheat", "sugarcane": "Sugarcane",
+    "sugar cane": "Sugarcane", "cotton": "Cotton", "groundnut": "Groundnut", "peanut": "Groundnut",
+    "sunflower": "Sunflower", "tomato": "Tomato", "tomatoes": "Tomato", "onion": "Onion", "onions": "Onion",
+    "chilli": "Chilli", "chillies": "Chilli", "turmeric": "Turmeric", "arecanut": "Arecanut",
+    "areca nut": "Arecanut", "coconut": "Coconut", "coconuts": "Coconut", "coffee": "Coffee",
+    "banana": "Banana", "bananas": "Banana", "mango": "Mango", "mangoes": "Mango", "red gram": "Red gram",
+    "bengal gram": "Bengal gram",
+}

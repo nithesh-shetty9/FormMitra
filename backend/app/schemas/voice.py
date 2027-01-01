@@ -5,6 +5,7 @@ from pydantic import BaseModel
 FIELD_NAMES = (
     "full_name", "date_of_birth", "gender", "phone_number", "email",
     "address", "city", "state", "pin_code", "occupation",
+    "land_area_acres", "crop", "survey_number",
 )
 
 
@@ -25,6 +26,9 @@ class ExtractionResult(BaseModel):
     state: ExtractedField = ExtractedField()
     pin_code: ExtractedField = ExtractedField()
     occupation: ExtractedField = ExtractedField()
+    land_area_acres: ExtractedField = ExtractedField()
+    crop: ExtractedField = ExtractedField()
+    survey_number: ExtractedField = ExtractedField()
 
 
 class VoiceResult(BaseModel):

@@ -5,6 +5,8 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.core.privacy import mask_aadhaar
+
 Language = Literal["kn", "te", "ta", "ml"]
 Gender = Literal["Male", "Female", "Other"]
 
@@ -42,6 +44,9 @@ class SubmissionCreate(BaseModel):
     state: str | None = Field(None, max_length=80)
     pin_code: str | None = None
     occupation: str | None = Field(None, max_length=100)
+    land_area_acres: float | None = Field(None, gt=0, le=100000)
+    crop: str | None = Field(None, max_length=80)
+    survey_number: str | None = Field(None, max_length=40)
 
     @field_validator("idempotency_key")
     @classmethod
@@ -56,11 +61,17 @@ class SubmissionCreate(BaseModel):
 
     @field_validator(
         "date_of_birth", "gender", "phone_number", "email", "address",
-        "city", "state", "pin_code", "occupation", mode="before",
+        "city", "state", "pin_code", "occupation", "land_area_acres", "crop",
+        "survey_number", mode="before",
     )
     @classmethod
     def blank_to_none(cls, value):
         return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("original_transcription", "english_translation", "address", "occupation")
+    @classmethod
+    def no_full_aadhaar(cls, value):
+        return mask_aadhaar(value) if value else value
 
     @field_validator("date_of_birth")
     @classmethod
@@ -98,6 +109,9 @@ class SubmissionRead(BaseModel):
     state: str | None
     pin_code: str | None
     occupation: str | None
+    land_area_acres: float | None
+    crop: str | None
+    survey_number: str | None
     created_at: datetime
     updated_at: datetime
 

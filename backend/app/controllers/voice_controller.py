@@ -4,6 +4,7 @@ from collections.abc import Iterator
 import numpy as np
 
 from app.core.errors import AppError, error_body, log_exception
+from app.core.privacy import mask_aadhaar
 from app.schemas.voice import VoiceResult
 from app.services.extraction_service import ExtractionService
 from app.services.speech_service import SpeechService
@@ -27,10 +28,12 @@ class VoiceController:
         if transcript.detected_language != language and transcript.detected_probability >= 0.6:
             name = LANGUAGE_NAMES.get(transcript.detected_language, transcript.detected_language)
             warnings.append(f"The speech sounds like {name}, but {LANGUAGE_NAMES[language]} is selected.")
-        yield {"event": "transcription", "text": transcript.text}
+        spoken = mask_aadhaar(transcript.text)
+        yield {"event": "transcription", "text": spoken}
 
         yield {"event": "stage", "stage": "translating"}
         english = self.translation.translate(transcript.text, language)
+        english = mask_aadhaar(english)
         yield {"event": "translation", "text": english}
 
         yield {"event": "stage", "stage": "extracting"}
@@ -38,7 +41,7 @@ class VoiceController:
             selected_language=language,
             detected_language=transcript.detected_language,
             detected_language_probability=transcript.detected_probability,
-            transcription=transcript.text,
+            transcription=spoken,
             translation=english,
             fields=self.extraction.extract(english, transcript.text),
             warnings=warnings,

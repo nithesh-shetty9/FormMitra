@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import uuid4
 
-from sqlalchemy import CheckConstraint, Date, DateTime, String, Text, func
+from sqlalchemy import CheckConstraint, Date, DateTime, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -32,6 +32,9 @@ class Submission(Base):
     state: Mapped[str | None] = mapped_column(String(80))
     pin_code: Mapped[str | None] = mapped_column(String(6))
     occupation: Mapped[str | None] = mapped_column(String(100))
+    land_area_acres: Mapped[float | None] = mapped_column(Numeric(9, 3, asdecimal=False))
+    crop: Mapped[str | None] = mapped_column(String(80))
+    survey_number: Mapped[str | None] = mapped_column(String(40))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
