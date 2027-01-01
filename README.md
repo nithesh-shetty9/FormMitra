@@ -15,6 +15,8 @@ Browser (MediaRecorder) -> FastAPI -> faster-whisper (speech to text)
 | API, upload validation, PostgreSQL, migration | Tested against PostgreSQL 16 |
 | Frontend: record, progress, edit, submit, saved list, mobile width | Tested in headless Chrome with a fake microphone, **with stand-ins for the two models** |
 | Field extraction | Tested on English text |
+| Browser read-back/TTS | Implemented with browser speech synthesis; native Indic-TTS not available |
+| Offline submission outbox | Implemented in browser storage with exponential retry and idempotency keys |
 | IndicProcessor pre/post-processing | Ran with the real library |
 | IndicTrans2 model code on transformers 4.49.0 | `generate()` checked with tiny random weights using the GitHub copy of the model code |
 | **faster-whisper transcription with real weights** | **Blocked in this environment** (ML dependencies absent; no model weights) |
@@ -22,6 +24,11 @@ Browser (MediaRecorder) -> FastAPI -> faster-whisper (speech to text)
 | **Accuracy in any of the four languages** | **Not measured** |
 
 Phase 1 AI integration is therefore not complete until you have run the model checks in step 5.
+
+The PDF's native Android, 2 GB-phone, CTranslate2 INT8, SQLite/Keystore encryption and
+Indic-TTS requirements are outside this web repository. The web implementation provides
+language-tagged browser speech synthesis and a browser outbox; it does not claim native Android
+offline model execution or production-grade at-rest encryption.
 
 ## Requirements
 - Linux, macOS, or **Windows with WSL2** (IndicTransToolkit does not support native Windows)

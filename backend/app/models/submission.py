@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import uuid4
 
 from sqlalchemy import CheckConstraint, Date, DateTime, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,6 +18,7 @@ class Submission(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(36), unique=True, nullable=False, default=lambda: str(uuid4()))
     original_language: Mapped[str] = mapped_column(String(2))
     original_transcription: Mapped[str] = mapped_column(Text, default="")
     english_translation: Mapped[str] = mapped_column(Text, default="")

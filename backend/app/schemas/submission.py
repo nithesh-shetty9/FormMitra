@@ -1,6 +1,7 @@
 import re
 from datetime import date, datetime
 from typing import Literal
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -28,6 +29,7 @@ class SubmissionCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     original_language: Language
+    idempotency_key: str = Field(default_factory=lambda: str(uuid4()), min_length=36, max_length=36)
     original_transcription: str = Field("", max_length=10000)
     english_translation: str = Field("", max_length=10000)
     full_name: str = Field(min_length=1, max_length=120)
@@ -40,6 +42,17 @@ class SubmissionCreate(BaseModel):
     state: str | None = Field(None, max_length=80)
     pin_code: str | None = None
     occupation: str | None = Field(None, max_length=100)
+
+    @field_validator("idempotency_key")
+    @classmethod
+    def valid_idempotency_key(cls, value):
+        try:
+            parsed = UUID(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Idempotency key must be a valid UUID.") from exc
+        if str(parsed) != value.lower():
+            raise ValueError("Idempotency key must use canonical UUID format.")
+        return str(parsed)
 
     @field_validator(
         "date_of_birth", "gender", "phone_number", "email", "address",
@@ -71,6 +84,7 @@ class SubmissionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    idempotency_key: str
     original_language: str
     original_transcription: str
     english_translation: str

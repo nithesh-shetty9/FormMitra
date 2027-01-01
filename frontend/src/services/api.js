@@ -26,7 +26,10 @@ const call = async (request) => {
   try { return (await request).data } catch (error) { throw toApiError(error) }
 }
 
-export const createSubmission = (data) => call(client.post('/submissions', data))
+export const createSubmission = (data) => call(client.post('/submissions', {
+  idempotency_key: data.idempotency_key || crypto.randomUUID(),
+  ...data,
+}))
 export const listSubmissions = () => call(client.get('/submissions', { params: { limit: 50 } }))
 export const deleteSubmission = (id) => call(client.delete(`/submissions/${id}`))
 

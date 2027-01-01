@@ -17,6 +17,15 @@ def test_schema_normalises():
     assert (s.phone_number, s.pin_code, s.city) == ("9876543210", "575001", None)
 
 
+def test_schema_requires_canonical_idempotency_uuid():
+    with pytest.raises(ValidationError):
+        SubmissionCreate(**(VALID | {"idempotency_key": "not-a-uuid"}))
+
+
+def test_schema_generates_idempotency_uuid():
+    assert SubmissionCreate(**VALID).idempotency_key
+
+
 @pytest.mark.parametrize("field,value", [
     ("full_name", "  "), ("original_language", "hi"), ("phone_number", "12345"), ("pin_code", "012345"),
     ("email", "nope"), ("gender", "x"), ("date_of_birth", "2999-01-01"), ("date_of_birth", "1999-02-30"),

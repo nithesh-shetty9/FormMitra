@@ -22,8 +22,11 @@ SubmissionId = Annotated[int, Path(ge=1, le=2_147_483_647)]
 
 
 @router.post("", response_model=SubmissionRead, status_code=201)
-def create_submission(payload: SubmissionCreate, ctl: Controller):
-    return ctl.create(payload)
+def create_submission(payload: SubmissionCreate, ctl: Controller, response: Response):
+    submission, created = ctl.create(payload)
+    if not created:
+        response.status_code = 200
+    return submission
 
 
 @router.get("", response_model=SubmissionList)

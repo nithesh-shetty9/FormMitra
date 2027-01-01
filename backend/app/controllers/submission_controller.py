@@ -12,6 +12,9 @@ class SubmissionController:
         self.settings = settings
 
     def create(self, payload: SubmissionCreate):
+        existing = self.repository.get_by_idempotency_key(payload.idempotency_key)
+        if existing is not None:
+            return existing, False
         return self.repository.create(payload.model_dump())
 
     def get(self, submission_id: int):

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import PersonForm from '../components/PersonForm.jsx'
 import ProcessingStatus from '../components/ProcessingStatus.jsx'
+import ReadBack from '../components/ReadBack.jsx'
 import Recorder from '../components/Recorder.jsx'
 import TranscriptPanel from '../components/TranscriptPanel.jsx'
 import { useRecorder } from '../hooks/useRecorder.js'
 import { useVoiceProcessing } from '../hooks/useVoiceProcessing.js'
+import { useOutbox } from '../hooks/useOutbox.js'
 import { createSubmission } from '../services/api.js'
+import { queueSubmission } from '../services/outbox.js'
 import { emptyValues, mergeExtraction, validate } from '../utils/form.js'
 
 const NO_TRANSCRIPT = { transcription: '', translation: '' }
@@ -21,6 +24,7 @@ export default function Workspace({ active }) {
   const [notice, setNotice] = useState(null)
   const edited = useRef(new Set())
   const lastBlob = useRef(null)
+  const outbox = useOutbox()
 
   const applyResult = useCallback((result) => {
     setForm((f) => mergeExtraction(f.values, f.meta, edited.current, result.fields))
@@ -67,14 +71,23 @@ export default function Workspace({ active }) {
     }
     setSaving(true)
     setNotice(null)
+    const payload = {
+      ...form.values, original_language: language,
+      original_transcription: history.transcription, english_translation: history.translation,
+      idempotency_key: crypto.randomUUID(),
+    }
     try {
-      const saved = await createSubmission({
-        ...form.values, original_language: language,
-        original_transcription: history.transcription, english_translation: history.translation,
-      })
+      const saved = await createSubmission(payload)
       resetForm()
       setNotice({ kind: 'success', text: `Saved as submission #${saved.id}.` })
     } catch (error) {
+      if (error.code === 'network_error' || error.code === 'timeout') {
+        queueSubmission(payload)
+        resetForm()
+        setNotice({ kind: 'success', text: 'No connection. Your form was saved in this browser and will retry automatically.' })
+        outbox.refresh()
+        return
+      }
       if (Array.isArray(error.details)) setErrors(Object.fromEntries(error.details.map((d) => [d.field, d.message])))
       setNotice({ kind: 'error', text: error.message })
     } finally {
@@ -95,11 +108,16 @@ export default function Workspace({ active }) {
     <>
       <h1 className="text-2xl font-bold">Personal information form</h1>
       <p className="mt-1 text-sm text-slate-600">You can record more than once to add missing details. Your typed edits are kept.</p>
+      {outbox.pending > 0 && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="status">
+        {outbox.pending} form{outbox.pending === 1 ? '' : 's'} waiting to sync. Keep this page open while connectivity returns.
+        Browser storage is not encrypted; use this only on a trusted device.
+      </p>}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="space-y-6">
           <Recorder language={language} onLanguageChange={setLanguage} languageLocked={Boolean(history.transcription)} recorder={recorder} busy={voice.busy || saving} />
           <ProcessingStatus {...voice} onRetry={lastBlob.current ? () => send(lastBlob.current) : null} />
           <TranscriptPanel language={language} transcription={transcription} translation={translation} />
+          <ReadBack language={language} text={history.transcription || voice.preview.transcription} />
         </div>
         <PersonForm values={form.values} meta={form.meta} errors={errors} onChange={change} onSubmit={submit} onClear={clear}
           reviewed={reviewed} onReviewed={setReviewed} saving={saving} notice={notice} disabled={voice.busy || recorder.isRecording} />
