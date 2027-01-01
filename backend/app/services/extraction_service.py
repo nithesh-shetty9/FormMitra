@@ -7,9 +7,10 @@ import re
 import unicodedata
 from datetime import date
 
+from app.core.privacy import mask_aadhaar
 from app.schemas.submission import normalize_phone, normalize_pin
 from app.schemas.voice import ExtractedField, ExtractionResult
-from app.services.gazetteer import CITIES, OCCUPATIONS, STATES
+from app.services.gazetteer import CITIES, CROPS, OCCUPATIONS, STATES
 
 RELATIVE = re.compile(
     r"\b(father|mother|husband|wife|brother|sister|son|daughter|friend|parents?|uncle|aunt|"
@@ -19,6 +20,39 @@ MONTHS = {m: i for i, m in enumerate(
 MONTHS |= {m[:3]: i for m, i in list(MONTHS.items())}
 DIGIT_WORDS = dict(zip("zero one two three four five six seven eight nine".split(), "0123456789")) | {"oh": "0"}
 MONTH_RE = "|".join(sorted(MONTHS, key=len, reverse=True))
+
+ONES = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen".split())}
+TENS = {w: i * 10 for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
+NUMBER = (rf"(?:\d+(?:\.\d+)?|(?:{'|'.join(TENS)})(?:[ \-](?:{'|'.join(list(ONES)[1:10])}))?|"
+          rf"(?:{'|'.join(sorted(ONES, key=len, reverse=True))}))")
+FRACTIONS = {"a half": 0.5, "half": 0.5, "a quarter": 0.25, "three quarters": 0.75}
+AMOUNT = (rf"(?:{NUMBER} and (?:a half|half|a quarter|three quarters)|(?:\d+ )?\d/\d|three quarters of an|"
+          rf"(?:a )?quarter(?: of an| an)?|(?:a )?half(?: an| a)?|{NUMBER}|an|a)")
+GUNTAS_PER_ACRE = 40
+
+
+def amount_value(words: str) -> float:
+    words = words.lower().strip()
+    if "/" in words:
+        whole, _, fraction = words.rpartition(" ")
+        top, bottom = fraction.split("/")
+        return float(whole or 0) + int(top) / int(bottom)
+    if words.startswith("three quarters"):
+        return 0.75
+    if re.match(r"(a )?quarter", words):
+        return 0.25
+    if re.match(r"(a )?half", words):
+        return 0.5
+    base, _, fraction = words.partition(" and ")
+    if base in ("a", "an"):
+        value = 1.0
+    elif base[0].isdigit():
+        value = float(base)
+    else:
+        value = float(sum(TENS.get(w, ONES.get(w, 0)) for w in re.split(r"[ \-]", base)))
+    return value + FRACTIONS.get(fraction, 0)
 
 
 def confident(value: str) -> ExtractedField:
@@ -80,7 +114,7 @@ def choose(candidates: list[ExtractedField], label: str) -> ExtractedField:
 
 class ExtractionService:
     def extract(self, english: str, transcription: str = "") -> ExtractionResult:
-        text = prepare(english)
+        text = mask_aadhaar(prepare(english))
         dob, without_dates = self._date_of_birth(text)
         email, without_email = self._email(without_dates)
         address = self._address(text)
@@ -95,6 +129,9 @@ class ExtractionService:
             state=self._state(text),
             pin_code=self._pin(without_email),
             occupation=self._occupation(text),
+            land_area_acres=self._land_area(text),
+            crop=self._crop(text),
+            survey_number=self._survey_number(text),
         )
         self._cross_check(result, transcription)
         return result
@@ -283,6 +320,53 @@ class ExtractionService:
             found = [review(m.group(1).strip().capitalize(), "Please confirm your occupation.")
                      for m in own_matches(explicit, text)]
         return choose(found, "occupation")
+
+    def _land_area(self, text: str) -> ExtractedField:
+        pattern = (rf"(?<![\w./])({AMOUNT})[ \-]acres?\b(?:,? (?:and )?({NUMBER}) (?:guntas?|gunthas?)\b)?"
+                   rf"|(?<![\w./])({NUMBER}) (?:guntas?|gunthas?)\b")
+        found, unclear = [], False
+        for m in own_matches(pattern, text):
+            # "two to three acres" or "a hundred and five acres" must not become a single small number.
+            lead = text[max(0, m.start() - 30):m.start()].lower()
+            if re.search(rf"(?:\b(?:to|or|point|hundred|thousand|lakh)|\b(?:hundred|thousand|lakh) and|\d,|{NUMBER} -)\s*$", lead):
+                unclear = True
+                continue
+            acres, extra, only_guntas = m.groups()
+            try:
+                value = amount_value(acres) if acres else 0.0
+            except ZeroDivisionError:
+                unclear = True
+                continue
+            guntas = extra or only_guntas
+            if guntas:
+                value += amount_value(guntas) / GUNTAS_PER_ACRE
+            if value > 0:
+                found.append(review(f"{round(value, 3):g}", "Check the land area in acres."))
+        if unclear:
+            return review("", "The land area was not clear. Please enter it in acres.")
+        return choose(found, "land area")
+
+    def _crop(self, text: str) -> ExtractedField:
+        names = "|".join(sorted(map(re.escape, CROPS), key=len, reverse=True))
+        crops: list[str] = []
+        for m in own_matches(rf"\b({names})\b", text):
+            sentence = re.split(r"[.!?](?=\s)", text[:m.start()])[-1].lower()
+            farming = (re.search(r"\b(grow\w*|grown|cultivat\w*|sow\w*|plant\w*|crops?)\b", sentence)
+                       or re.match(r"\s+(crop|farm|field|plantation)\b", text[m.end():], re.I))
+            if farming and not re.search(r"\b(not|no longer|stopped|never|don't|do not)\b", sentence):
+                crop = CROPS[m.group(1).lower()]
+                if crop not in crops:
+                    crops.append(crop)
+        return review(", ".join(crops), "Check the crop name.") if crops else ExtractedField()
+
+    def _survey_number(self, text: str) -> ExtractedField:
+        part = r"\d+[A-Za-z]?\b"
+        pattern = (rf"\bsurvey (?:number|no\b\.?)\s*(?:is|:)?\s*"
+                   rf"({part}(?:\s*(?:/|-|\bby\b|\bslash\b)\s*(?:{part}|[A-Za-z]\b))*)")
+        found = [review(re.sub(r"\s*(?:/|\bby\b|\bslash\b)\s*", "/", m.group(1), flags=re.I).upper(),
+                        "Compare the survey number with your land record.")
+                 for m in own_matches(pattern, text)]
+        return choose(found, "survey number")
 
     def _cross_check(self, result: ExtractionResult, transcription: str) -> None:
         """Flag numbers that do not match the digits recognised in the original speech."""

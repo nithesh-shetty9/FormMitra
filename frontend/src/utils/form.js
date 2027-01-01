@@ -32,6 +32,8 @@ export function validate(values) {
   if (values.phone_number && !/^[6-9]\d{9}$/.test(phone)) errors.phone_number = 'Enter a 10 digit mobile number starting with 6-9.'
   if (values.pin_code && !/^[1-9]\d{5}$/.test(values.pin_code.replace(/[\s-]/g, ''))) errors.pin_code = 'PIN code must be 6 digits.'
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = 'Enter a valid email address.'
+  const area = values.land_area_acres?.trim()
+  if (area && !(/^\d+(\.\d+)?$/.test(area) && Number(area) > 0 && Number(area) <= 100000)) errors.land_area_acres = 'Enter the land area in acres, for example 2.5.'
   const today = new Date().toLocaleDateString('en-CA')
   if (values.date_of_birth && (values.date_of_birth > today || values.date_of_birth < '1900-01-01')) errors.date_of_birth = 'Enter a date between 1900 and today.'
   return errors
