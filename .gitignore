@@ -11,3 +11,6 @@ dist/
 *.log
 backend/models_store/
 backend/tests/audio/
+evaluation/data/
+*.keystore
+*.jks
