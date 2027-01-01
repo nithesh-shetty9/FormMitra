@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     max_audio_bytes: int = Field(10 * 1024 * 1024, gt=0)
     max_audio_seconds: int = Field(120, gt=0)
     allow_submission_delete: bool = True
+    auth_required: bool = True
+    token_ttl_hours: int = Field(12, gt=0, le=24 * 30)
 
     def model_path(self, name: str) -> Path:
         path = Path(name)

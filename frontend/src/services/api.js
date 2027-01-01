@@ -5,6 +5,33 @@ export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || 'http://local
 const client = axios.create({ baseURL: `${API_BASE_URL}/api/v1`, timeout: 20000 })
 const UNREACHABLE = 'Cannot reach the server. Check that the backend is running.'
 
+const SESSION_KEY = 'formmitra-session'
+let session = null
+try { session = JSON.parse(globalThis.sessionStorage?.getItem(SESSION_KEY) || 'null') } catch { session = null }
+
+export const getSession = () => session
+export function setSession(value) {
+  session = value
+  try {
+    if (value) sessionStorage.setItem(SESSION_KEY, JSON.stringify(value))
+    else sessionStorage.removeItem(SESSION_KEY)
+  } catch { /* storage unavailable: stay signed in for this page only */ }
+}
+const authHeader = () => (session ? { Authorization: `Bearer ${session.token}` } : {})
+function expired() {
+  setSession(null)
+  globalThis.dispatchEvent?.(new Event('formmitra-signed-out'))
+}
+
+client.interceptors.request.use((config) => {
+  Object.assign(config.headers, authHeader())
+  return config
+})
+client.interceptors.response.use(undefined, (error) => {
+  if (error?.response?.status === 401 && session) expired()
+  return Promise.reject(error)
+})
+
 export class ApiError extends Error {
   constructor(message, code = 'unknown', details = null) {
     super(message)
@@ -26,6 +53,15 @@ const call = async (request) => {
   try { return (await request).data } catch (error) { throw toApiError(error) }
 }
 
+export const authStatus = () => call(client.get('/auth/status'))
+export async function signIn(username, password) {
+  const data = await call(client.post('/auth/login', { username, password }))
+  setSession({ token: data.token, username: data.username })
+}
+export async function signOut() {
+  try { await call(client.post('/auth/logout', {})) } finally { setSession(null) }
+}
+
 export const createSubmission = (data) => call(client.post('/submissions', {
   idempotency_key: data.idempotency_key || crypto.randomUUID(),
   ...data,
@@ -43,12 +79,13 @@ export async function processVoice({ blob, language, onEvent, signal, fetchImpl 
 
   let response
   try {
-    response = await fetchImpl(`${API_BASE_URL}/api/v1/voice/process?stream=true`, { method: 'POST', body: form, signal })
+    response = await fetchImpl(`${API_BASE_URL}/api/v1/voice/process?stream=true`, { method: 'POST', body: form, signal, headers: authHeader() })
   } catch (error) {
     if (error.name === 'AbortError') throw error
     throw new ApiError(UNREACHABLE, 'network_error')
   }
   if (!response.ok) {
+    if (response.status === 401 && session) expired()
     const body = await response.json().catch(() => null)
     throw new ApiError(body?.error?.message || `Request failed (${response.status}).`, body?.error?.code || 'http_error')
   }

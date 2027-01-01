@@ -1,7 +1,14 @@
 # API
 
 Base URL `http://localhost:8000`. Interactive docs are at `/docs` while the server runs.
-There is **no authentication**: keep the server on localhost or behind an authenticating proxy.
+All `/api/v1/voice` and `/api/v1/submissions` calls need `Authorization: Bearer <token>` unless `AUTH_REQUIRED=false`.
+Create accounts with `python scripts/create_user.py NAME` (`--role admin` sees every submission).
+
+| Method and path | Result |
+|---|---|
+| `GET /api/v1/auth/status` | `{auth_required}` |
+| `POST /api/v1/auth/login` `{username, password}` | `{token, expires_at, username, role}`; 401; 429 after 5 failures |
+| `POST /api/v1/auth/logout` | 204 and the token stops working |
 
 Errors always look like this:
 

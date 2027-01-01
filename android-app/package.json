@@ -1,0 +1,44 @@
+{
+  "name": "formmitra-android",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "android": "react-native run-android",
+    "start": "react-native start",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "bundle": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output /tmp/index.android.bundle"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-native": "0.89.1",
+    "react-native-safe-area-context": "^5.5.2",
+    "@op-engineering/op-sqlite": "19.1.1",
+    "react-native-keychain": "11.0.0",
+    "react-native-get-random-values": "2.1.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native/babel-preset": "0.89.1",
+    "@react-native/community-cli-plugin": "0.89.1",
+    "@react-native/jest-preset": "0.89.1",
+    "@react-native/metro-config": "0.89.1",
+    "@react-native/typescript-config": "0.89.1",
+    "@types/jest": "^29.5.13",
+    "@types/react": "^19.2.0",
+    "jest": "^29.6.3",
+    "typescript": "^6.0.3",
+    "@testing-library/react-native": "^13",
+    "react-test-renderer": "19.3.0",
+    "@types/node": "^22"
+  },
+  "engines": {
+    "node": ">= 22.11.0"
+  },
+  "op-sqlite": {
+    "sqlcipher": true
+  }
+}

@@ -38,6 +38,8 @@ export interface Options {
   now?: () => number;
   random?: () => number;
   timeoutMs?: number;
+  /** Adds the sign-in header to every request. */
+  headers?: () => Promise<Record<string, string>>;
   /** For development only: permits http://localhost and the Android emulator host. */
   allowInsecureLocalhost?: boolean;
 }
@@ -93,6 +95,19 @@ export class Outbox {
 
   async deleteDraft(id: string): Promise<void> {
     await this.db.run('DELETE FROM drafts WHERE id = ?', [id]);
+  }
+
+  /** Deletes drafts untouched for longer than maxAgeMs. Queued forms are kept. */
+  async purgeDrafts(maxAgeMs: number): Promise<void> {
+    await this.db.run('DELETE FROM drafts WHERE updated_at < ?', [this.now() - maxAgeMs]);
+  }
+
+  /** Removes all local personal data. */
+  async wipe(): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.run('DELETE FROM drafts');
+      await tx.run('DELETE FROM outbox');
+    });
   }
 
   /** Moves a draft to the outbox in one transaction. Call only after the user confirms. */
@@ -177,7 +192,7 @@ export class Outbox {
     try {
       const response = await this.options.fetch(`${this.options.baseUrl.replace(/\/$/, '')}/api/v1/submissions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await this.options.headers?.()) },
         body: JSON.stringify({ ...values, idempotency_key: key }),
         signal: abort.signal,
       });

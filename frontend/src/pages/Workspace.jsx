@@ -7,7 +7,7 @@ import TranscriptPanel from '../components/TranscriptPanel.jsx'
 import { useRecorder } from '../hooks/useRecorder.js'
 import { useVoiceProcessing } from '../hooks/useVoiceProcessing.js'
 import { useOutbox } from '../hooks/useOutbox.js'
-import { createSubmission } from '../services/api.js'
+import { getSession, createSubmission } from '../services/api.js'
 import { queueSubmission } from '../services/outbox.js'
 import { emptyValues, mergeExtraction, validate } from '../utils/form.js'
 
@@ -82,7 +82,7 @@ export default function Workspace({ active }) {
       setNotice({ kind: 'success', text: `Saved as submission #${saved.id}.` })
     } catch (error) {
       if (error.code === 'network_error' || error.code === 'timeout') {
-        queueSubmission(payload)
+        queueSubmission(payload, getSession()?.username ?? null)
         resetForm()
         setNotice({ kind: 'success', text: 'No connection. Your form was saved in this browser and will retry automatically.' })
         outbox.refresh()

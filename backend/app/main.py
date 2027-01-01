@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import health, submissions, voice
+from app.api.routes import auth, health, submissions, voice
 from app.core.config import get_settings
 from app.core.errors import error_response, register_error_handlers
 
@@ -29,10 +29,10 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_methods=["GET", "POST", "DELETE"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_headers=["Content-Type", "Accept", "Authorization"],
     )
     register_error_handlers(app)
-    for module in (health, voice, submissions):
+    for module in (health, auth, voice, submissions):
         app.include_router(module.router)
     return app
 

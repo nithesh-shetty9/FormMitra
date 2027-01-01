@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 
+from app.api.auth import Principal, current_user
 from app.controllers.submission_controller import SubmissionController
 from app.core.config import Settings, get_settings
 from app.core.database import get_session
@@ -12,9 +13,11 @@ router = APIRouter(prefix="/api/v1/submissions", tags=["submissions"])
 
 
 def controller(
-    session: Session = Depends(get_session), settings: Settings = Depends(get_settings)
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    user: Principal | None = Depends(current_user),
 ) -> SubmissionController:
-    return SubmissionController(session, settings)
+    return SubmissionController(session, settings, user)
 
 
 Controller = Annotated[SubmissionController, Depends(controller)]

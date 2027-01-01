@@ -9,6 +9,8 @@ import pytest
 TEST_DB = os.getenv("TEST_DATABASE_URL", "")
 # Never fall back to the development database: tests drop tables.
 os.environ["DATABASE_URL"] = TEST_DB or "postgresql+psycopg://unused@127.0.0.1:1/unused"
+# Most tests exercise other behaviour; test_auth.py switches this back on.
+os.environ["AUTH_REQUIRED"] = "false"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
