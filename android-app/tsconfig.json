@@ -1,0 +1,5 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": { "allowImportingTsExtensions": true, "noEmit": true, "types": ["jest", "node"] },
+  "include": ["src", "__tests__", "../mobile-core/src"]
+}
