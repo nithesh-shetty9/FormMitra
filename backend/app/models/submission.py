@@ -1,10 +1,11 @@
 from datetime import date, datetime
 from uuid import uuid4
 
-from sqlalchemy import CheckConstraint, Date, DateTime, Numeric, String, Text, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
+from app.models import user  # noqa: F401  (owner_id refers to users)
 
 
 class Submission(Base):
@@ -18,6 +19,8 @@ class Submission(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_submissions_owner"), index=True)
     idempotency_key: Mapped[str] = mapped_column(String(36), unique=True, nullable=False, default=lambda: str(uuid4()))
     original_language: Mapped[str] = mapped_column(String(2))
     original_transcription: Mapped[str] = mapped_column(Text, default="")

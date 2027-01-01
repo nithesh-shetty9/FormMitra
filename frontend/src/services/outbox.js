@@ -14,10 +14,10 @@ function writeOutbox(items) {
   localStorage.setItem(KEY, JSON.stringify(items))
 }
 
-export function queueSubmission(payload) {
+export function queueSubmission(payload, owner = null) {
   const items = readOutbox()
   if (!items.some((item) => item.payload.idempotency_key === payload.idempotency_key)) {
-    items.push({ payload, attempts: 0, nextAttemptAt: 0 })
+    items.push({ payload, owner, attempts: 0, nextAttemptAt: 0 })
     writeOutbox(items)
   }
   return items
@@ -36,11 +36,12 @@ export function markRetry(idempotencyKey) {
   writeOutbox(items)
 }
 
-export async function syncOutbox(send) {
+export async function syncOutbox(send, owner = null) {
   if (!navigator.onLine) return { sent: 0, pending: readOutbox().length }
   let sent = 0
   for (const item of readOutbox()) {
-    if (item.nextAttemptAt > Date.now()) continue
+    // Never send one person's queued form from another person's account.
+    if (item.nextAttemptAt > Date.now() || (item.owner && item.owner !== owner)) continue
     try {
       await send(item.payload)
       removeSubmission(item.payload.idempotency_key)

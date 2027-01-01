@@ -29,9 +29,10 @@ class SubmissionRepository:
     def get(self, submission_id: int) -> Submission | None:
         return self.session.get(Submission, submission_id)
 
-    def list(self, limit: int, offset: int) -> tuple[list[Submission], int]:
-        total = self.session.scalar(select(func.count()).select_from(Submission))
-        query = select(Submission).order_by(Submission.id.desc()).limit(limit).offset(offset)
+    def list(self, limit: int, offset: int, owner_id: int | None = None) -> tuple[list[Submission], int]:
+        where = [] if owner_id is None else [Submission.owner_id == owner_id]
+        total = self.session.scalar(select(func.count()).select_from(Submission).where(*where))
+        query = select(Submission).where(*where).order_by(Submission.id.desc()).limit(limit).offset(offset)
         return list(self.session.scalars(query)), total
 
     def delete(self, submission: Submission) -> None:

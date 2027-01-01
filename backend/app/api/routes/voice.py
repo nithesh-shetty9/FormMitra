@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
+from app.api.auth import current_user
 from app.controllers.voice_controller import VoiceController
 from app.core.config import Settings, get_settings
 from app.schemas.submission import Language
@@ -28,7 +29,7 @@ def get_voice_controller() -> VoiceController:
     )
 
 
-@router.post("/process", response_model=VoiceResult)
+@router.post("/process", response_model=VoiceResult, dependencies=[Depends(current_user)])
 def process_voice(
     audio: Annotated[UploadFile, File()],
     language: Annotated[Language, Form()],

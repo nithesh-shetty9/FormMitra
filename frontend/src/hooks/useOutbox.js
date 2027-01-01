@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createSubmission } from '../services/api.js'
+import { createSubmission, getSession } from '../services/api.js'
 import { readOutbox, syncOutbox } from '../services/outbox.js'
 
 export function useOutbox() {
@@ -7,7 +7,7 @@ export function useOutbox() {
   const timer = useRef(null)
 
   const refresh = useCallback(async () => {
-    const result = await syncOutbox(createSubmission)
+    const result = await syncOutbox(createSubmission, getSession()?.username ?? null)
     setPending(result.pending)
   }, [])
 
